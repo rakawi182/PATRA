@@ -12845,4 +12845,16 @@ window.__kl={open:openSheet,buildMsg,waNum};
 for(const id of ['skin','skin-fix','skin-fix2']){const e=document.getElementById(id);if(e)document.body.appendChild(e)}
 {const done=()=>{const b=document.getElementById('boot');if(b)b.remove()};requestAnimationFrame(()=>requestAnimationFrame(done));setTimeout(done,1500)}
 </script>
+<script id="patra-nomor-fix">
+(()=>{try{
+const ls=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
+document.addEventListener('input',e=>{const t=e.target;if(!t||!t.id)return;
+if(t.id==='kl-hp'||t.id==='rk-b'){const v=String(t.value||'').trim();
+ls('patra_kirim_hp',v);
+try{window.__rk&&window.__rk.setB&&window.__rk.setB(v)}catch(x){}
+const o=document.getElementById(t.id==='kl-hp'?'rk-b':'kl-hp');if(o&&o.value!==t.value)o.value=t.value}
+else if(t.id==='rk-c'){try{const f=window.__rk&&window.__rk.form&&window.__rk.form();if(f){f.c=String(t.value||'').trim();ls('pendakian_form',JSON.stringify(f))}}catch(x){}}
+},true);
+}catch(e){console.warn('nomor-fix',e)}})();
+</script>
 </body></html>
