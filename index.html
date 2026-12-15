@@ -12796,7 +12796,7 @@ const upd=()=>{const ok=!!S.cur,txt=ok?compose():'',num=waNum($('kl-hp').value),
  const n=$('kl-n');if(S.net===null){n.style.display='block';n.className='st';n.textContent='Memeriksa sinyal data\u2026'}
  else if(S.net){n.style.display='block';n.className='st ok';n.textContent='Sinyal data terdeteksi.'}
  else{n.style.display='block';n.className='st w';n.textContent='Tidak ada sinyal data. Tombol tetap bisa ditekan: WhatsApp biasanya menahan pesan dan mengirimnya saat sinyal ada. Atau pilih Simpan, kirim nanti: PATRA mengingatkan saat sinyal terdeteksi (hanya saat PATRA terbuka).'}
- const o=load(),lg=[];if(o.q.length)lg.push(o.q.length+' lokasi tertunda ikut di pesan ini.');o.h.slice(-3).reverse().forEach(h=>lg.push(hm(h.t)+' \u00b7 '+h.ch+' dibuka \u00b7 posisi '+hm(h.fixT)));$('kl-lg').innerHTML='';lg.forEach(t=>{const d=document.createElement('div');d.textContent=t;$('kl-lg').appendChild(d)})};
+ const o=load(),lg=[];if(o.q.length)lg.push(o.q.length+' lokasi tertunda ikut di pesan ini.');o.h.slice(-3).reverse().forEach(h=>lg.push(hm(h.t)+' \u00b7 '+h.ch+' dibuka \u00b7 posisi '+hm(h.fixT)));$('kl-lg').innerHTML='';lg.forEach(t=>{const d=document.createElement('div');d.textContent=t;$('kl-lg').appendChild(d)});if(o.h.length){const c=document.createElement('button');c.type='button';c.dataset.k='clrlog';c.textContent='Hapus riwayat';c.style.cssText='margin-top:8px;padding:8px 0;background:none;border:0;color:#8ec3dc;font:inherit;font-size:13px;text-decoration:underline;cursor:pointer';$('kl-lg').appendChild(c)}};
 const badge=()=>{const b=$('kl');if(b)b.classList.toggle('q',load().q.length>0)};
 const probeNet=()=>{S.net=null;upd();probe().then(ok=>{S.net=ok;upd()})};
 const getFresh=async()=>{const t=++S.tok;S.searching=true;S.fail=false;upd();const p=await fresh();if(t!==S.tok)return;S.searching=false;if(p){S.cur=p;S.fromQ=false;S.fail=false}else S.fail=true;upd()};
@@ -12816,6 +12816,7 @@ X.addEventListener('click',e=>{
   saveHp($('kl-hp').value);const o=load();o.h.push({t:Date.now(),fixT:S.cur.fixT,ch:a.dataset.ch});o.q=[];save(o);S.sent=true;badge();B.style.display='none';upd();return}
  const b=e.target.closest('[data-k]');if(!b)return;const k=b.dataset.k;
  if(k==='x')closeSheet();
+ else if(k==='clrlog'){const o=load();o.h=[];save(o);upd();flash('Riwayat dihapus')}
  else if(k==='again'){S.fromQ=false;getFresh();probeNet()}
  else if(k==='copy'){if(!S.cur)return;const t=compose();const done=()=>flash('Pesan disalin');try{navigator.clipboard.writeText(t).then(done,()=>{})}catch(er){}}
  else if(k==='later'){if(!S.cur)return;saveHp($('kl-hp').value);if(!S.fromQ){const o=load();o.q.push({id:'q'+Date.now(),fixT:S.cur.fixT,lat:S.cur.lat,lon:S.cur.lon,acc:S.cur.acc==null?null:Math.round(S.cur.acc)});save(o)}closeSheet();badge();wake();flash('Lokasi disimpan. PATRA mengingatkan saat ada sinyal.')}});
