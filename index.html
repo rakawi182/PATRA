@@ -12341,8 +12341,8 @@ try{const o=R.render.bind(R);R.render=(s,c)=>{if(OV.style.display!=='none')retur
 const set=(id,v)=>{const e=$(id);if(e&&e.textContent!==String(v))e.textContent=v};
 const emergHtml=()=>{const bc=(trip&&trip.basecamp)||form.b,ec=(trip&&trip.contact)||form.c,tel=(n,v)=>'<div class="row"><span>'+n+'</span><b><a href="tel:'+num(v)+'">'+esc(v)+'</a></b></div>';return (bc||ec)?'<h3>Kontak</h3>'+(bc?tel('Basecamp',bc):'')+(ec?tel('Kontak darurat',ec):''):''};
 const msgHtml=()=>msgTxt?'<div class="warn ok">'+esc(msgTxt)+'</div>':'';
-const idleView=()=>'<h2>REKAM PENDAKIAN</h2>'+msgHtml()+'<label>Nama rombongan<input id="rk-n" autocomplete="off"></label><label>Jumlah orang<input id="rk-g" type="number" min="1" inputmode="numeric"></label><label>Kontak darurat (HP)<input id="rk-c" type="tel"></label><label>Kontak basecamp (HP)<input id="rk-b" type="tel"></label><label>Rencana kembali (jam)<input id="rk-r" type="time"></label><button class="go" data-a="go">Check-in &amp; mulai rekam</button><div class="row"><span>Matahari terbenam</span><b id="rk-sun">-</b></div><h3>Rekaman tersimpan</h3><div id="rk-l"></div>'+emergHtml()+'<button data-a="close" style="margin-top:14px">Tutup</button>';
-const recView=()=>'<h2>● MEREKAM</h2>'+msgHtml()+'<div class="big" id="rk-dur">00:00:00</div><div class="row"><span>Fix GPS terakhir</span><b id="rk-age">-</b></div><div class="row"><span>Akurasi</span><b id="rk-acc">-</b></div><div class="row"><span>Titik tersimpan</span><b id="rk-pts">0</b></div><div class="row"><span>Baterai</span><b id="rk-bt">-</b></div><div class="row"><span>Layar tetap menyala</span><b id="rk-wl">-</b></div><div class="row"><span>Rencana kembali</span><b>'+(trip&&trip.planned?hm(trip.planned):'-')+'</b></div><div class="row"><span>Matahari terbenam</span><b id="rk-sun">-</b></div><div id="rk-w"></div><div style="margin-top:12px"><button data-a="map">Lihat peta</button><button data-a="gpx" data-id="'+esc(trip&&trip.id)+'">Ekspor GPX</button><button class="stop" data-a="out">Check-out</button></div>'+emergHtml();
+const idleView=()=>'<h2>REKAM PENDAKIAN</h2>'+msgHtml()+'<button class="kl" data-a="kirim">Kirim lokasi ke basecamp</button>'+'<label>Nama rombongan<input id="rk-n" autocomplete="off"></label><label>Jumlah orang<input id="rk-g" type="number" min="1" inputmode="numeric"></label><label>Kontak darurat (HP)<input id="rk-c" type="tel"></label><label>Kontak basecamp (HP)<input id="rk-b" type="tel"></label><label>Rencana kembali (jam)<input id="rk-r" type="time"></label><button class="go" data-a="go">Check-in &amp; mulai rekam</button><div class="row"><span>Matahari terbenam</span><b id="rk-sun">-</b></div><h3>Rekaman tersimpan</h3><div id="rk-l"></div>'+emergHtml()+'<button data-a="close" style="margin-top:14px">Tutup</button>';
+const recView=()=>'<h2>● MEREKAM</h2>'+msgHtml()+'<button class="kl" data-a="kirim">Kirim lokasi ke basecamp</button>'+'<div class="big" id="rk-dur">00:00:00</div><div class="row"><span>Fix GPS terakhir</span><b id="rk-age">-</b></div><div class="row"><span>Akurasi</span><b id="rk-acc">-</b></div><div class="row"><span>Titik tersimpan</span><b id="rk-pts">0</b></div><div class="row"><span>Baterai</span><b id="rk-bt">-</b></div><div class="row"><span>Layar tetap menyala</span><b id="rk-wl">-</b></div><div class="row"><span>Rencana kembali</span><b>'+(trip&&trip.planned?hm(trip.planned):'-')+'</b></div><div class="row"><span>Matahari terbenam</span><b id="rk-sun">-</b></div><div id="rk-w"></div><div style="margin-top:12px"><button data-a="map">Lihat peta</button><button data-a="gpx" data-id="'+esc(trip&&trip.id)+'">Ekspor GPX</button><button class="stop" data-a="out">Check-out</button></div>'+emergHtml();
 const listTrips=async()=>{const el=$('rk-l');if(!el)return;const all=(await getAll('trips')).filter(t=>t.status==='closed').sort((a,b)=>b.start-a.start);el.innerHTML=all.length?all.map(t=>'<div class="trip"><b>'+esc(t.name)+'</b><br><span class="note">'+fdt(t.start)+' · '+dur(t.end-t.start)+'</span><br><button data-a="see" data-id="'+esc(t.id)+'">'+(shown===t.id?'Sembunyikan jejak':'Lihat di peta')+'</button><button data-a="gpx" data-id="'+esc(t.id)+'">Ekspor GPX</button><button class="stop" data-a="del" data-id="'+esc(t.id)+'">Hapus</button></div>').join(''):'<div class="note">Belum ada.</div>'};
 const view=()=>{OV.innerHTML=rec?recView():idleView();if(!rec){const f=form;if($('rk-n'))$('rk-n').value=f.n||'';$('rk-g').value=f.g||1;$('rk-c').value=f.c||'';$('rk-b').value=f.b||'';$('rk-r').value=f.r||'';listTrips()}tick(true)};
 const tick=force=>{if(OV.style.display==='none')return;set('rk-sun',sunInfo());if(!rec)return;const now=Date.now();set('rk-dur',dur(now-trip.start));set('rk-age',lastFix?ago(now-lastFix):'belum ada');set('rk-acc',lastAcc!=null?Math.round(lastAcc)+' m':'-');set('rk-pts',count);set('rk-bt',batt==null?'tidak tersedia':batt+'%');set('rk-wl',wl?'ya':'TIDAK');
@@ -12403,6 +12403,7 @@ OV.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
 openDb().then(async d=>{db=d;const act=(await getAll('trips')).find(t=>t.status==='climbing');if(!act)return;
  trip=act;const pts=(await getAll('points',act.id)).sort((a,b)=>a.t-b.t);count=pts.length;last=pts.length?{t:pts[pts.length-1].t,lat:pts[pts.length-1].lat,lon:pts[pts.length-1].lon}:null;
  rec=true;btn.classList.add('rec-on');showTrip(act.id);msgTxt='Rekaman dilanjutkan setelah aplikasi dibuka kembali.';startWatch();openOv()}).catch(e=>console.warn('rekam db',e));
+window.__rk={st:()=>({trip,rec,last,count,batt,lastFix,lastAcc}),form:()=>form,pts:()=>trip?getAll('points',trip.id):Promise.resolve([]),dist,setB:async v=>{form.b=v;try{localStorage.setItem('pendakian_form',JSON.stringify(form))}catch(e){}if(trip){trip.basecamp=v;await put('trips',trip)}}};
 window.__rekam={sunset,buildGpx};
 }catch(e){console.warn('rekam',e)}})();
 </script>
@@ -12715,6 +12716,129 @@ const tick=()=>{requestAnimationFrame(tick);for(const t of trks)for(const m of[.
 window.__gpxImport={addFiles,tracks:trks};
 render();
 })();
+</script>
+<script id="kirim-lokasi">
+/* Kirim lokasi ke basecamp: WhatsApp (utama) dan SMS (cadangan). Tanpa server.
+   Aplikasi web tidak boleh mengirim pesan sendiri: PATRA membuka WhatsApp/SMS dengan nomor dan isi pesan
+   sudah terisi, lalu pendaki menekan kirim. Tanpa sinyal, WhatsApp menahan pesan dan mengirimnya saat sinyal ada.
+   Skema whatsapp:// dipakai (bukan wa.me) karena tetap bisa dibuka tanpa internet; wa.me hanya sebagai cadangan. */
+(()=>{try{
+/*PURE-START*/
+const pad=n=>String(n).padStart(2,'0');
+const hm=t=>{const d=new Date(t);return pad(d.getHours())+':'+pad(d.getMinutes())};
+const ago=ms=>{const m=Math.max(0,Math.floor(ms/6e4));return m<1?'baru saja':m<60?m+' mnt lalu':Math.floor(m/60)+' jam '+(m%60)+' mnt lalu'};
+const durHM=ms=>{const m=Math.max(0,Math.floor(ms/6e4));return pad(Math.floor(m/60))+':'+pad(m%60)};
+const c5=v=>(+v).toFixed(5);
+const waNum=raw=>{let n=String(raw||'').replace(/[^\d+]/g,'');if(!n)return '';if(n[0]==='+')n=n.slice(1);else if(n.slice(0,2)==='00')n=n.slice(2);else if(n[0]==='0')n='62'+n.slice(1);else if(/^8\d{8,11}$/.test(n))n='62'+n;return n.replace(/\D/g,'')};
+const mapUrl=(la,lo)=>'https://maps.google.com/?q='+c5(la)+','+c5(lo);
+const buildMsg=o=>{const c=o.cur,L=[];
+ L.push('PATRA · '+(o.name||'Pendaki')+(o.group?' ('+o.group+' orang)':''));
+ L.push('Posisi jam '+hm(c.fixT)+' ('+ago(o.now-c.fixT)+')'+(c.acc!=null?', ±'+Math.round(c.acc)+' m':''));
+ L.push(c5(c.lat)+', '+c5(c.lon));
+ L.push(mapUrl(c.lat,c.lon));
+ const x=[];if(o.batt!=null)x.push('Baterai '+o.batt+'%');if(o.recMs!=null)x.push('rekam '+durHM(o.recMs));if(o.distM!=null)x.push((o.distM/1000).toFixed(1).replace('.',',')+' km');
+ if(x.length)L.push(x.join(' · '));
+ if(o.note&&o.note.trim())L.push(o.note.trim());
+ const e=(o.earlier||[]).slice(-4);
+ if(e.length){L.push('Sebelumnya:');e.forEach(p=>L.push(hm(p.fixT)+' '+c5(p.lat)+', '+c5(p.lon)))}
+ return L.join('\n')};
+const waApp=(num,text)=>'whatsapp://send?'+(num?'phone='+num+'&':'')+'text='+encodeURIComponent(text);
+const waWeb=(num,text)=>'https://wa.me/'+(num||'')+'?text='+encodeURIComponent(text);
+const smsHref=(num,text,ios)=>'sms:'+(num?'+'+num:'')+(ios?'&':'?')+'body='+encodeURIComponent(text);
+/*PURE-END*/
+const $=id=>document.getElementById(id);
+const RK=()=>window.__rk||null;
+const IOS=/iPad|iPhone|iPod/.test(navigator.userAgent);
+const SK='patra_kirim',HPK='patra_kirim_hp';
+const load=()=>{try{const o=JSON.parse(localStorage.getItem(SK));return{q:Array.isArray(o&&o.q)?o.q:[],h:Array.isArray(o&&o.h)?o.h:[]}}catch(e){return{q:[],h:[]}}};
+const save=o=>{try{o.q=o.q.slice(-20);o.h=o.h.slice(-8);localStorage.setItem(SK,JSON.stringify(o))}catch(e){}};
+const lsHp=()=>{try{return localStorage.getItem(HPK)||''}catch(e){return ''}};
+const saveHp=raw=>{raw=String(raw||'').trim();try{localStorage.setItem(HPK,raw)}catch(e){}try{const r=RK();r&&r.setB&&r.setB(raw)}catch(e){}};
+/* ---- info dari modul rekam ---- */
+const info=async()=>{const r=RK(),st=r?r.st():{},f=r?r.form():{},trip=st.trip||null;let recMs=null,distM=null;
+ if(st.rec&&trip){recMs=Date.now()-trip.start;try{const pts=(await r.pts()).sort((a,b)=>a.t-b.t);distM=r.dist(pts)}catch(e){}}
+ let batt=st.batt!=null?st.batt:null;if(batt==null&&navigator.getBattery){try{const b=await navigator.getBattery();batt=Math.round(b.level*100)}catch(e){}}
+ const last=st.last||null;
+ return{name:(trip&&trip.name)||f.n||'',group:(trip&&trip.group)||f.g||null,recMs,distM,batt,last,lastAcc:(last&&st.lastFix===last.t&&st.lastAcc!=null)?st.lastAcc:null,hp:(trip&&trip.basecamp)||f.b||lsHp()}};
+/* ---- posisi baru (maks 11 dtk) ---- */
+const fresh=()=>new Promise(res=>{let done=false;const fin=v=>{if(!done){done=true;res(v)}};if(!navigator.geolocation)return fin(null);
+ const to=setTimeout(()=>fin(null),11000);
+ navigator.geolocation.getCurrentPosition(p=>{clearTimeout(to);fin({fixT:p.timestamp||Date.now(),lat:p.coords.latitude,lon:p.coords.longitude,acc:p.coords.accuracy})},()=>{clearTimeout(to);fin(null)},{enableHighAccuracy:true,timeout:10000,maximumAge:15000})});
+/* ---- cek sinyal data sungguhan (HEAD tidak dicegat service worker) ---- */
+const probe=async()=>{if(navigator.onLine===false)return false;const c=new AbortController(),to=setTimeout(()=>c.abort(),5000);
+ try{const r=await fetch('manifest.webmanifest?ping='+Date.now(),{method:'HEAD',cache:'no-store',signal:c.signal});return r.status>0&&r.status<500}catch(e){return false}finally{clearTimeout(to)}};
+/* ---- tampilan ---- */
+const css=document.createElement('style');css.id='klcss';css.textContent='#klx{position:fixed;inset:0;z-index:80;background:rgba(0,0,0,.62);display:none;align-items:flex-end;justify-content:center}#klx.on{display:flex}#klx .sh{width:100%;max-width:520px;max-height:92vh;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;background:#05090c;border:1px solid #1d2a31;border-radius:14px 14px 0 0;color:#9fb6c1;font:15px/1.5 var(--sans);padding:14px 16px calc(18px + env(safe-area-inset-bottom,0px))}#klx h2{margin:0 0 8px;font-size:15px;letter-spacing:.12em;color:#a9bec8;font-weight:600;display:flex;justify-content:space-between;align-items:center}#klx label{display:block;margin:10px 0 4px;font-size:13px;color:#7f949e}#klx input{display:block;width:100%;margin-top:4px;background:#05090c;color:#b8cad3;border:1px solid #1d2a31;border-radius:4px;padding:10px;font:16px var(--sans)}#klx pre{white-space:pre-wrap;word-break:break-word;margin:10px 0;padding:10px;background:#03060a;border:1px solid #10181d;border-radius:4px;font:13px/1.45 var(--mono);color:#a9bec8}#klx .st{font-size:13px;margin:6px 0;padding:8px 10px;border:1px solid #1d2a31;border-radius:4px}#klx .st.w{border-color:#6b5a1f;color:#e3cf8a}#klx .st.ok{border-color:#1f6b45;color:#9fe3bd}#klx .st.bad{border-color:#6b2a2a;color:#e39f9f}#klx .b{display:flex;align-items:center;justify-content:center;min-height:48px;padding:0 14px;border-radius:4px;background:#05090c;color:#9fb6c1;border:1px solid #2a3b44;font:inherit;text-decoration:none;margin:6px 0;width:100%;cursor:pointer}#klx .b.x{width:44px;min-height:40px;margin:0}#klx .main{background:#0b2a1a;border-color:#1f6b45;color:#9fe3bd;font-weight:600}#klx .dis{opacity:.4;pointer-events:none}#klx .r2{display:flex;gap:8px}#klx .r2>*{flex:1}#klx .sm{font-size:12px;color:#5f737d;margin-top:4px}#klx a.lk{color:#8ec3dc;display:block;margin-top:10px;font-size:13px}#klb{position:fixed;left:10px;right:10px;top:calc(10px + env(safe-area-inset-top,0px));z-index:75;display:none;align-items:center;gap:10px;padding:10px 12px;background:#0b2a1a;border:1px solid #1f6b45;border-radius:10px;color:#9fe3bd;font:13px/1.4 var(--sans)}#klb span{flex:1}#klb button{min-height:40px;padding:0 14px;border-radius:6px;background:#05090c;color:#9fe3bd;border:1px solid #1f6b45;font:inherit}#kls{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(90px + env(safe-area-inset-bottom,0px));z-index:85;max-width:calc(100vw - 30px);padding:9px 16px;border-radius:999px;background:var(--pn);border:1px solid var(--ln);color:var(--fg);font:12px/1.4 var(--sans);display:none;text-align:center}#kl{position:relative}#kl.q::after{content:"";position:absolute;top:6px;right:6px;width:9px;height:9px;border-radius:50%;background:#ffb04a}#rkx button.kl{width:100%;background:#071a26;border-color:#1f5f7f;color:#9fd8f2;margin:6px 0}';
+document.head.appendChild(css);
+const X=document.createElement('div');X.id='klx';
+X.innerHTML='<div class="sh" role="dialog" aria-label="Kirim lokasi"><h2><span>KIRIM LOKASI</span><button class="b x" data-k="x" aria-label="Tutup">\u00d7</button></h2><div id="kl-p" class="st w"></div><div id="kl-n" class="st" style="display:none"></div><label for="kl-hp">Nomor WhatsApp basecamp</label><input id="kl-hp" type="tel" inputmode="tel" autocomplete="off" placeholder="08xx atau +62xx"><div id="kl-hw" class="sm"></div><label for="kl-note">Catatan (opsional)</label><input id="kl-note" maxlength="120" autocomplete="off" placeholder="mis. istirahat di Pos 3"><pre id="kl-pv"></pre><a id="kl-wa" class="b main dis" data-ch="WhatsApp" href="#">Kirim lewat WhatsApp</a><div class="r2"><a id="kl-sms" class="b dis" data-ch="SMS" href="#">SMS (cadangan)</a><button class="b" data-k="later">Simpan, kirim nanti</button></div><div class="r2"><button class="b" data-k="copy">Salin pesan</button><button class="b" data-k="again">Posisi baru</button></div><a id="kl-web" class="lk dis" data-ch="WhatsApp (wa.me)" href="#">WhatsApp tidak terbuka? Coba lewat wa.me (perlu internet)</a><div id="kl-lg" class="sm"></div></div>';
+document.body.appendChild(X);
+const B=document.createElement('div');B.id='klb';B.innerHTML='<span></span><button data-k="bk">KIRIM</button><button data-k="bx" aria-label="Tutup">\u00d7</button>';document.body.appendChild(B);
+const F=document.createElement('div');F.id='kls';document.body.appendChild(F);
+let ft=0;const flash=t=>{F.textContent=t;F.style.display='block';clearTimeout(ft);ft=setTimeout(()=>{F.style.display='none'},3500)};
+/* ---- keadaan ---- */
+const S={cur:null,fromQ:false,info:{},searching:false,fail:false,net:null,sent:false,tok:0};
+const earlier=()=>load().q.filter(p=>!S.cur||p.id!==S.cur.id);
+const compose=()=>buildMsg({name:S.info.name,group:S.info.group,cur:S.cur,now:Date.now(),batt:S.info.batt,recMs:S.info.recMs,distM:S.info.distM,note:$('kl-note').value,earlier:earlier()});
+const upd=()=>{const ok=!!S.cur,txt=ok?compose():'',num=waNum($('kl-hp').value),p=$('kl-p');
+ $('kl-pv').textContent=ok?txt:'(menunggu posisi GPS)';
+ ['kl-wa','kl-sms','kl-web'].forEach(id=>$(id).classList.toggle('dis',!ok));
+ $('kl-wa').href=ok?waApp(num,txt):'#';$('kl-sms').href=ok?smsHref(num,txt,IOS):'#';$('kl-web').href=ok?waWeb(num,txt):'#';
+ const d=num.length;$('kl-hw').textContent=!d?'Kosong: WhatsApp akan meminta Anda memilih kontak.':(d<9||d>15)?'Nomor tampak kurang lengkap.':'Dikirim ke +'+num;
+ let m,c='st w';
+ if(S.sent){m='Sudah dibuka. Tekan kirim di WhatsApp/SMS. PATRA tidak bisa memastikan pesan benar-benar terkirim: cek tanda centangnya.';c='st ok'}
+ else if(!ok&&S.searching){m='Mengambil posisi GPS\u2026'}
+ else if(!ok){m='Belum ada posisi GPS. Pastikan izin lokasi aktif dan HP di tempat terbuka, lalu tekan Posisi baru.';c='st bad'}
+ else if(S.searching){m='Posisi terakhir jam '+hm(S.cur.fixT)+' ('+ago(Date.now()-S.cur.fixT)+'). Mencari posisi baru\u2026'}
+ else if(S.fail&&!S.fromQ){m='GPS belum dapat posisi baru. Memakai posisi terakhir jam '+hm(S.cur.fixT)+'.'}
+ else{m='Posisi jam '+hm(S.cur.fixT)+(S.cur.acc!=null?', \u00b1'+Math.round(S.cur.acc)+' m':'')+(S.fromQ?' (tertunda)':'');c='st ok'}
+ p.className=c;p.textContent=m;
+ const n=$('kl-n');if(S.net===null){n.style.display='block';n.className='st';n.textContent='Memeriksa sinyal data\u2026'}
+ else if(S.net){n.style.display='block';n.className='st ok';n.textContent='Sinyal data terdeteksi.'}
+ else{n.style.display='block';n.className='st w';n.textContent='Tidak ada sinyal data. Tombol tetap bisa ditekan: WhatsApp biasanya menahan pesan dan mengirimnya saat sinyal ada. Atau pilih Simpan, kirim nanti: PATRA mengingatkan saat sinyal terdeteksi (hanya saat PATRA terbuka).'}
+ const o=load(),lg=[];if(o.q.length)lg.push(o.q.length+' lokasi tertunda ikut di pesan ini.');o.h.slice(-3).reverse().forEach(h=>lg.push(hm(h.t)+' \u00b7 '+h.ch+' dibuka \u00b7 posisi '+hm(h.fixT)));$('kl-lg').innerHTML='';lg.forEach(t=>{const d=document.createElement('div');d.textContent=t;$('kl-lg').appendChild(d)})};
+const badge=()=>{const b=$('kl');if(b)b.classList.toggle('q',load().q.length>0)};
+const probeNet=()=>{S.net=null;upd();probe().then(ok=>{S.net=ok;upd()})};
+const getFresh=async()=>{const t=++S.tok;S.searching=true;S.fail=false;upd();const p=await fresh();if(t!==S.tok)return;S.searching=false;if(p){S.cur=p;S.fromQ=false;S.fail=false}else S.fail=true;upd()};
+const openSheet=async mode=>{S.tok++;S.sent=false;S.cur=null;S.fromQ=false;S.fail=false;S.searching=false;S.net=null;
+ X.classList.add('on');$('kl-note').value='';$('kl-pv').textContent='';
+ S.info=await info();$('kl-hp').value=S.info.hp||'';
+ const o=load();
+ if(mode==='pending'&&o.q.length){S.cur=o.q[o.q.length-1];S.fromQ=true}
+ else if(S.info.last)S.cur={fixT:S.info.last.t,lat:S.info.last.lat,lon:S.info.last.lon,acc:S.info.lastAcc};
+ upd();probeNet();if(!(mode==='pending'&&S.fromQ))getFresh()};
+const closeSheet=()=>{S.tok++;X.classList.remove('on')};
+/* ---- tombol ---- */
+X.addEventListener('click',e=>{
+ if(e.target===X){closeSheet();return}
+ const a=e.target.closest('a[data-ch]');
+ if(a){if(!S.cur||a.classList.contains('dis')){e.preventDefault();return}
+  saveHp($('kl-hp').value);const o=load();o.h.push({t:Date.now(),fixT:S.cur.fixT,ch:a.dataset.ch});o.q=[];save(o);S.sent=true;badge();B.style.display='none';upd();return}
+ const b=e.target.closest('[data-k]');if(!b)return;const k=b.dataset.k;
+ if(k==='x')closeSheet();
+ else if(k==='again'){S.fromQ=false;getFresh();probeNet()}
+ else if(k==='copy'){if(!S.cur)return;const t=compose();const done=()=>flash('Pesan disalin');try{navigator.clipboard.writeText(t).then(done,()=>{})}catch(er){}}
+ else if(k==='later'){if(!S.cur)return;saveHp($('kl-hp').value);if(!S.fromQ){const o=load();o.q.push({id:'q'+Date.now(),fixT:S.cur.fixT,lat:S.cur.lat,lon:S.cur.lon,acc:S.cur.acc==null?null:Math.round(S.cur.acc)});save(o)}closeSheet();badge();wake();flash('Lokasi disimpan. PATRA mengingatkan saat ada sinyal.')}});
+$('kl-hp').addEventListener('change',()=>saveHp($('kl-hp').value));
+$('kl-hp').addEventListener('input',upd);$('kl-note').addEventListener('input',upd);
+/* ---- pengingat saat sinyal kembali (hanya saat PATRA terbuka) ---- */
+let wt=null,snooze=0;
+const tickW=async()=>{const o=load();if(!o.q.length){clearInterval(wt);wt=null;B.style.display='none';return}
+ if(document.visibilityState!=='visible'||Date.now()<snooze||B.style.display==='flex'||X.classList.contains('on'))return;
+ if(await probe()){B.firstChild.textContent='Sinyal terdeteksi \u00b7 '+load().q.length+' lokasi menunggu';B.style.display='flex';try{navigator.vibrate&&navigator.vibrate([200,100,200])}catch(e){}}};
+const wake=()=>{if(!wt&&load().q.length){wt=setInterval(tickW,15000);tickW()}};
+B.addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(!b)return;B.style.display='none';if(b.dataset.k==='bk')openSheet('pending');else snooze=Date.now()+18e4});
+addEventListener('online',()=>{if(load().q.length)setTimeout(tickW,500)});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&load().q.length)tickW()});
+/* ---- tombol di peta dan di layar rekam ---- */
+const fab=$('fab');
+if(fab){const kb=document.createElement('button');kb.className='fb';kb.id='kl';kb.setAttribute('aria-label','Kirim lokasi ke basecamp');
+ kb.innerHTML='<svg viewBox="0 0 24 24"><path d="M21 3 10.5 13.5"/><path d="M21 3l-6.5 18-4-7.5L3 9.5 21 3Z"/></svg>';
+ fab.insertBefore(kb,$('ab')||null);kb.addEventListener('click',()=>openSheet('new'))}
+const rkx=$('rkx');if(rkx)rkx.addEventListener('click',e=>{if(e.target.closest('[data-a="kirim"]'))openSheet('new')});
+badge();wake();
+window.__kl={open:openSheet,buildMsg,waNum};
+}catch(e){console.warn('kirim',e)}})();
 </script>
 <script id="boot-end">
 /* move the skin after the styles created by the app (same cascade order as before), then reveal */

@@ -33,6 +33,22 @@ Unggah lewat browser GitHub dibatasi 25 MB per berkas, jadi `index.html` (±14 M
 
 Kunjungan pertama mengunduh ±14 MB, jadi sebaiknya lewat Wi-Fi.
 
+## Kirim lokasi ke basecamp
+
+Tombol **kirim** (ikon pesawat kertas) ada di tombol-tombol sisi kanan peta dan di layar rekam. Tombol itu bisa ditekan kapan saja.
+
+1. Menekan tombol membuka lembar kirim. PATRA mengambil posisi GPS (cadangan: titik rekam terakhir) dan menyusun pesan: nama dan jumlah rombongan, jam posisi dan umurnya, koordinat, tautan Google Maps, baterai, durasi dan jarak rekaman, plus catatan opsional.
+2. **Kirim lewat WhatsApp** membuka chat ke nomor basecamp dengan pesan sudah terisi. Pendaki menekan kirim di WhatsApp. Jika sedang tanpa sinyal, WhatsApp umumnya menahan pesan dan mengirimnya sendiri begitu sinyal ada.
+3. **SMS (cadangan)** membuka aplikasi SMS dengan isi yang sama (pakai pulsa dan sinyal seluler, bukan data).
+4. **Simpan, kirim nanti** menyimpan lokasi di HP. Saat PATRA terbuka dan sinyal data terdeteksi, muncul banner *"Sinyal terdeteksi · N lokasi menunggu"* dengan getar. Satu ketukan membuka lembar kirim dengan pesan tertunda.
+5. **Salin pesan** dan **Posisi baru** melengkapi. Nomor basecamp diisi sekali, dan memakai kolom *Kontak basecamp (HP)* yang sama dengan form check-in.
+
+Batas yang perlu diketahui:
+- Browser tidak mengizinkan aplikasi web mengirim WhatsApp atau SMS sendiri, jadi selalu perlu satu ketukan di aplikasi pesan. PATRA hanya mencatat bahwa WhatsApp/SMS **dibuka**, tidak bisa memastikan pesan terkirim.
+- PATRA memakai tautan `whatsapp://` (bukan `wa.me`) karena tetap terbuka tanpa internet. Tautan `wa.me` disediakan sebagai cadangan dan perlu internet.
+- Pengingat sinyal hanya berjalan saat PATRA terbuka di layar. Saat layar mati atau aplikasi di latar belakang, browser menghentikannya.
+- Pengiriman yang sepenuhnya otomatis, tanpa ketukan, hanya mungkin dengan server. Itu tidak ada di PATRA.
+
 ## Cache: aman dari bentrok dengan aplikasi lain
 
 Semua aplikasi di `rakawi182.github.io` memakai **satu origin**, sehingga nama cache dan penyimpanannya bisa saling menimpa. Karena itu:
@@ -46,7 +62,7 @@ Jika menambah aplikasi baru di domain yang sama, pakai prefix lain yang unik, da
 
 ### Penyimpanan data (localStorage dan IndexedDB)
 Ini per-origin, bukan per-folder, jadi nama kuncinya dibuat berbeda dari Pawitra:
-- Semua pengaturan PATRA di `localStorage` berawalan **`patra_`** (`patra_aa`, `patra_perf`, `patra_det`, `patra_lit`, `patra_gps`, `patra_rbi`, `patra_base`, `patra_v4`, `patra_holo`). Pawitra memakai awalan `pnt3d_`, jadi pengaturan kedua aplikasi tidak saling menimpa walau berada di `rakawi182.github.io`.
+- Semua pengaturan PATRA di `localStorage` berawalan **`patra_`** (`patra_aa`, `patra_perf`, `patra_det`, `patra_lit`, `patra_gps`, `patra_rbi`, `patra_base`, `patra_v4`, `patra_holo`, `patra_kirim`, `patra_kirim_hp`). Pawitra memakai awalan `pnt3d_`, jadi pengaturan kedua aplikasi tidak saling menimpa walau berada di `rakawi182.github.io`.
 - Database rekam jejak bernama **`pendakian-rekam`** dan formulir pendakian memakai kunci `pendakian_form`. Keduanya hanya dipakai PATRA. Jika nanti ada aplikasi lain di origin yang sama dengan nama itu, ganti salah satunya.
 
 ## Merilis pembaruan
