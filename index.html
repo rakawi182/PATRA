@@ -11980,9 +11980,9 @@ rbj4:{n:'Footpath · RBI',c:0xffb067,cc:0xf2f2f2,op:.8,w:.5,kc:.4,dash:true,lod:
 rbrl:{n:'Railway',c:0xe8e8e8,cc:0x20262c,op:.9,w:1,kc:.6,dash:true},
 rbpl:{n:'Power line',c:0xffd24a,cc:0x161b20,op:.8,w:.6,kc:.4},
 rbbr:{n:'Bridge',c:0xff9ecb,cc:0x161b20,op:.9,w:1.6,kc:.5},
-rbb1:{n:'Boundary · regency',c:0xe58cff,cc:0x161b20,op:.95,w:1.6,kc:.5},
-rbb2:{n:'Boundary · district',c:0xc9a0ff,cc:0x161b20,op:.9,w:1.2,kc:.45,dash:true},
-rbb3:{n:'Boundary · village',c:0xa9b0ff,cc:0x161b20,op:.8,w:.8,kc:.4,dash:true,lod:[3000,8000]}};
+rbb1:{n:'Boundary · regency',c:0xff4fd8,cc:0x0b0f14,op:1,w:2.8,kc:.9},
+rbb2:{n:'Boundary · district',c:0xffa31a,cc:0x0b0f14,op:1,w:2.1,kc:.85,dash:true},
+rbb3:{n:'Boundary · village',c:0x38f0ff,cc:0x0b0f14,op:.95,w:1.35,kc:.75,dash:true,lod:[6500,15000]}};
 const LD={rbk1:['kon',a=>a[1]===1],rbk2:['kon',a=>a[1]!==1],rbsg:['sgl',a=>a[0]>0],rbsa:['sgl',a=>a[0]===0],rbj1:['jln',a=>a<=1],rbj2:['jln',a=>a===2||a===3],rbj3:['jln',a=>a===4],rbj4:['jln',a=>a===5],rbrl:['rel'],rbpl:['kbl'],rbbr:['jbl'],rbb1:['bk'],rbb2:['bc'],rbb3:['bd']};
 const lineArr=k=>{const[s,f]=LD[k],F=cached('ln'+s,()=>dec(RBI.ln[s].g)),A=RBI.ln[s].a,o=[];F.forEach((parts,i)=>{if(f&&!f(A[i]))return;parts.forEach(p=>o.push(p))});return o};
 const lineOn=(k,on)=>{if(on&&!L[k]){LS[k]=Object.assign({},LST[k],{b:LST[k].op});LS[k].op=LS[k].b*ST.lw;mkL(k,lineArr(k));if(LS[k].co&&LS[k].nocas)LS[k].co.visible=false}if(L[k])L[k].visible=!!on};
@@ -12006,6 +12006,22 @@ const hit=(arr,x,y)=>{for(const p of arr)if(x>=p.bb[0]&&x<=p.bb[2]&&y>=p.bb[1]&&
 window.__rbiLU=(x,z)=>{const q=luQ(),y=-z;for(let i=q.length-1;i>=0;i--)if(hit(q[i],x,y))return RBI.lu[i][1];return'—'};
 window.__rbiAd=(x,z)=>{const a=adQ(),p=hit(a,x,-z);if(!p)return['—','—'];const i=a.indexOf(p),t=RBI.pg.adm.a[i];return[SS[t[0]],SS[t[1]]+' · '+SS[t[2]]]};
 window.__rbiTx=(x,z)=>{const a=window.__rbiAd(x,z);return a[0]==='—'?'':' · Desa '+a[0]+', Kec. '+a[1].split(' · ')[0]};
+// ---- administrative tint: village / district / regency fills draped on the terrain ----
+const AP=['#ff6b6b','#ffd166','#4fe3c1','#5aa9ff','#c58bff','#ff9a3c','#a3e635','#ff7ac6'];
+if(typeof ST.ao!=='number')ST.ao=.4;if(!ST.am)ST.am='v';
+const cv2=document.createElement('canvas');cv2.width=cv2.height=T;const cx2=cv2.getContext('2d');
+const tex2=new THREE.CanvasTexture(cv2);tex2.anisotropy=Math.min(8,R.capabilities.getMaxAnisotropy());
+const adm2=new THREE.MeshLambertMaterial({map:tex2,transparent:true,opacity:ST.ao,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3});
+const ov2=new THREE.Mesh(G,adm2);ov2.renderOrder=2;ov2.visible=false;world.add(ov2);
+const adCol=m=>cached('adc'+m,()=>{const A=RBI.pg.adm.a,q=adQ(),ix={v:0,k:1,b:2}[m],gid=A.map(t=>t[ix]),grp=[...new Set(gid)],C=6,cell=new Map();
+q.forEach((p,i)=>p.rings.forEach(r=>{for(let j=0;j<r.length;j+=2){const cx=Math.floor(r[j]/C),cy=Math.floor(r[j+1]/C);for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){const key=(cx+a)+','+(cy+b);let st=cell.get(key);if(!st)cell.set(key,st=new Set());st.add(gid[i])}}}));
+const adj=new Map(grp.map(g=>[g,new Set()]));cell.forEach(st=>{if(st.size>1){const a=[...st];a.forEach(x=>a.forEach(y=>{if(x!==y)adj.get(x).add(y)}))}});
+const col=new Map();[...grp].sort((a,b)=>adj.get(b).size-adj.get(a).size).forEach(g=>{const u=new Set([...adj.get(g)].map(n=>col.get(n)));let c=0;while(u.has(c))c++;col.set(g,c%AP.length)});
+return gid.map(g=>col.get(g))});
+const paintAd=()=>{cx2.clearRect(0,0,T,T);const k=T/S,q=adQ(),cl=adCol(ST.am);cx2.lineJoin='round';cx2.lineWidth=Math.max(1,T/3072*2.2);cx2.globalAlpha=.95;
+q.forEach((p,i)=>{const c=AP[cl[i]];cx2.fillStyle=c;cx2.strokeStyle=c;cx2.beginPath();p.rings.forEach(r=>{for(let j=0;j<r.length;j+=2){const px=(r[j]+H)*k,py=(H-r[j+1])*k;j?cx2.lineTo(px,py):cx2.moveTo(px,py)}cx2.closePath()});cx2.fill('evenodd');cx2.stroke()});cx2.globalAlpha=1;tex2.needsUpdate=true};
+const adOn=on=>{if(on&&!ov2.userData.p){ov2.userData.p=1;paintAd()}ov2.userData.on=!!on};
+
 // ---- point layers (one Points object per group, constant pixel size) ----
 const PG=[['spot','Spot height','#ffe0a0',3,7.5],['edu','Education','#6bd6ff',1,5.5],['wor','Worship','#c8a2ff',2,6.5],['hlt','Health','#ff6b81',0,6],['gov','Government','#ffd166',1,6],['km','KM post','#ffffff',0,4.5],['brg','Bridge','#9fb0bd',0,4],['bld','Buildings','#ff8a65',1,3.6],['oth','Other facilities','#7bffb0',2,6.5]];
 const PU=window.__PU={uPx:{value:Math.min(2,devicePixelRatio||1)}};
@@ -12065,6 +12081,7 @@ const html=`<details id=rbd><summary>RBI 1:25.000 · BIG</summary><div class=nt>
 <div class=lr>Relief &amp; water</div><div class=chips>${['rbk1','rbk2'].map(lc).join('')}${CH('nko','Contour labels','#ffe2a0')}${['rbsg','rbsa'].map(lc).join('')}</div>
 <div class=lr>Transport</div><div class=chips>${['rbj1','rbj2','rbj3','rbj4','rbrl','rbbr','rbpl'].map(lc).join('')}${pcs('km')}${pcs('brg')}</div>
 <div class=lr>Administrative</div><div class=chips>${['rbb1','rbb2','rbb3'].map(lc).join('')}${CH('nad','Village names','#d2c0ff')}${CH('nse','District / regency names','#e9d3ff')}</div>
+<div class=lr>Area colour</div><label class=row><span>Tint administrative areas</span><span class=sw><input type=checkbox id=rbad ${ST.on.adt?'checked':''}><i></i></span></label><div class=chips>${[['v','Village'],['k','District'],['b','Regency']].map(a=>`<button class="chip${ST.am===a[0]?' on':''}" data-am=${a[0]}>${a[1]}</button>`).join('')}</div><div class=rg><span>Tint opacity</span><input type=range id=rbao min=10 max=100 step=5 value=${Math.round(ST.ao*100)}><b id=rbav>${Math.round(ST.ao*100)}%</b></div>
 <div class=lr>Land use</div><label class=row><span>Show RBI land use</span><span class=sw><input type=checkbox id=rblu ${ST.on.lu?'checked':''}><i></i></span></label><div class=rg><span>Opacity</span><input type=range id=rblo min=10 max=100 step=5 value=${Math.round(ST.lo*100)}><b id=rblv>${Math.round(ST.lo*100)}%</b></div><div class=chips>${RBI.lu.map((c,i)=>`<button class="chip${ST.lu[i]?' on':''}" data-rl=${i}><i style="background:${c[2]}"></i>${c[1]}</button>`).join('')}</div>
 <div class=lr>Points &amp; names</div><div class=chips>${['spot','edu','wor','hlt','gov','oth','bld'].map(pcs).join('')}${CH('npk','Peaks &amp; relief','#ffd9a0')}${CH('nst','Village centres','#ddd7ff')}${CH('ndu','Hamlet names (dusun)','#f3e6c4')}${CH('nwt','Water names','#a6d6ff')}${CH('nfc','Facility names','#ffffff')}</div>
 <div class=rg><span>Line opacity</span><input type=range id=rblw min=30 max=100 step=5 value=${Math.round(ST.lw*100)}><b id=rbllv>${Math.round(ST.lw*100)}%</b></div>
@@ -12073,17 +12090,18 @@ const host=[...pn.querySelectorAll('details')].find(d=>/Linework/.test(d.firstEl
 const st=document.createElement('style');st.textContent=`.lb.rl{font-size:10px}.lb.rl.pk{color:#ffd9a0;font-weight:700;font-size:11px}.lb.rl.st{color:#ddd7ff;font-weight:500;font-style:italic;font-size:10px}.lb.rl.du{color:#f3e6c4;font-weight:500;font-size:9.5px}.lb.rl.ad{color:#d2c0ff;font-weight:600;font-size:9.5px;letter-spacing:.14em;text-transform:uppercase}.lb.rl.kc{color:#e9d3ff;font-weight:700;font-size:10.5px;letter-spacing:.2em;text-transform:uppercase}.lb.rl.sh{color:#ffe7b3;font-size:9.5px;font-weight:600}.lb.rl.cl{color:#ffe2a0;font-size:9px;font-weight:600;background:rgba(10,12,14,.55);padding:0 3px;border-radius:3px}.lb.rl.wt{color:#a6d6ff;font-style:italic;font-weight:500;font-size:10px}.lb.rl.fc{color:#fff;font-size:9.5px;font-weight:600}
 #rbic{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(92px + env(safe-area-inset-bottom,0px));z-index:8;display:none;max-width:calc(100vw - 24px);padding:8px 12px;border-radius:12px;background:rgba(9,16,25,.94);border:1px solid rgba(91,200,255,.35);color:#e4edf3;font:11.5px/1.45 ui-monospace,monospace}#rbic span{color:#8fa6b6;font-size:10.5px}#rbd .chip.ld{opacity:.55}`;document.head.appendChild(st);
 const attr=()=>{const e=$('rbat');if(e)e.textContent=Object.keys(ST.on).some(k=>ST.on[k])?' · RBI 1:25.000 © BIG':''};
-const sync=()=>{pn.querySelectorAll('[data-rb]').forEach(b=>{if(b.dataset.rb!=='off')b.classList.toggle('on',!!ST.on[b.dataset.rb])});const c=$('rblu');if(c)c.checked=!!ST.on.lu;attr()};
-const apply=(k,on)=>{ST.on[k]=on?1:0;if(LD[k])lineOn(k,on);else if(PG.some(g=>g[0]===k))ptsOn(k,on);else if(k==='lu')luOn(on)};
+const sync=()=>{pn.querySelectorAll('[data-rb]').forEach(b=>{if(b.dataset.rb!=='off')b.classList.toggle('on',!!ST.on[b.dataset.rb])});const c=$('rblu');if(c)c.checked=!!ST.on.lu;const c2=$('rbad');if(c2)c2.checked=!!ST.on.adt;attr()};
+const apply=(k,on)=>{ST.on[k]=on?1:0;if(LD[k])lineOn(k,on);else if(PG.some(g=>g[0]===k))ptsOn(k,on);else if(k==='lu')luOn(on);else if(k==='adt')adOn(on)};
 const later=(k,on,b)=>{if(b)b.classList.add('ld');setTimeout(()=>{try{apply(k,on)}catch(e){console.warn('RBI',k,e)}if(b)b.classList.remove('ld');sync();save()},20)};
 pn.addEventListener('click',e=>{const b=e.target.closest('button[data-rb],button[data-rl]');if(!b)return;
 if(b.dataset.rl!==undefined){const i=+b.dataset.rl;ST.lu[i]=ST.lu[i]?0:1;b.classList.toggle('on',!!ST.lu[i]);if(ov.userData.p)paint();save();return}
 const k=b.dataset.rb;if(k==='off'){Object.keys(ST.on).forEach(q=>{if(ST.on[q])apply(q,false)});ST.on={};sync();save();return}
 const on=!ST.on[k];ST.on[k]=on?1:0;b.classList.toggle('on',on);if(LD[k]||PG.some(g=>g[0]===k)||k==='lu')later(k,on,b);else{sync();save()}});
-pn.addEventListener('change',e=>{if(e.target.id==='rblu')later('lu',e.target.checked)});
-pn.addEventListener('input',e=>{const t=e.target;if(t.id==='rblo'){ST.lo=t.value/100;ovm.opacity=ST.lo;$('rblv').textContent=t.value+'%';save()}else if(t.id==='rblw'){ST.lw=t.value/100;$('rbllv').textContent=t.value+'%';for(const k in LST)if(LS[k]&&LS[k].b){LS[k].op=LS[k].b*ST.lw;applyLn(k)}save()}});
+pn.addEventListener('change',e=>{if(e.target.id==='rblu')later('lu',e.target.checked);else if(e.target.id==='rbad')later('adt',e.target.checked)});
+pn.addEventListener('input',e=>{const t=e.target;if(t.id==='rblo'){ST.lo=t.value/100;ovm.opacity=ST.lo;$('rblv').textContent=t.value+'%';save()}else if(t.id==='rbao'){ST.ao=t.value/100;adm2.opacity=ST.ao;$('rbav').textContent=t.value+'%';save()}else if(t.id==='rblw'){ST.lw=t.value/100;$('rbllv').textContent=t.value+'%';for(const k in LST)if(LS[k]&&LS[k].b){LS[k].op=LS[k].b*ST.lw;applyLn(k)}save()}});
+pn.addEventListener('click',e=>{const b=e.target.closest('button[data-am]');if(!b)return;ST.am=b.dataset.am;pn.querySelectorAll('button[data-am]').forEach(x=>x.classList.toggle('on',x===b));if(!ST.on.adt){ST.on.adt=1;adOn(true)}if(ov2.userData.p)paintAd();sync();save()});
 // ---- per-frame hooks ----
-const oc=window.__cull;window.__cull=()=>{if(oc)oc();ov.visible=!!ov.userData.on&&tm.visible;
+const oc=window.__cull;window.__cull=()=>{if(oc)oc();ov.visible=!!ov.userData.on&&tm.visible;ov2.visible=!!ov2.userData.on&&tm.visible;
 for(const k in LST){const s=LS[k];if(s&&s.nocas&&s.co&&s.co.visible)s.co.visible=false}
 if(ex!==lastEx){lastEx=ex;for(const k in PO){const o=PO[k],p=o.geometry.attributes.position,h=o.userData.h0;for(let i=0;i<h.length;i++)p.array[i*3+1]=h[i]*ex+8;p.needsUpdate=true}}};
 const oh=window.__hlab;window.__hlab=()=>{if(oh)oh();try{rbLabels()}catch(e){}};
