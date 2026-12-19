@@ -11823,6 +11823,8 @@ if(pT){const dx=pT[0]-x,dz=pT[1]-z,L=Math.hypot(dx,dz),n=Math.max(2,Math.min(400
 GL.visible=true;mk.visible=true};
 window.__gpT=()=>{if(!gp.on||!gp.fix||!gp.in)return;GL.scale.y=ex;mk.position.set(gp.x,(gp.h+3)*ex,gp.z);mk.scale.setScalar(Math.max(30,cam.position.distanceTo(mk.position)*.032))};
 window.__gpO=()=>gp.on&&gp.obs&&gp.fix&&gp.in?[[gp.x,gp.z],'GPS']:null;
+window.__gpFix=()=>{const f=gp.on&&gp.fix;return f&&f.t?{t:f.t,lat:f.la,lon:f.lo,acc:f.acc,alt:f.alt}:null};
+window.__gpAlt=(la,lo,alt)=>{const N=undu(la,lo),msl=alt==null||!isFinite(alt)?null:alt-(gp.ref==='ELL'&&N!=null?N:0);let dem=null;const[x,z]=xz(la,lo);if(Math.abs(x)<H-30&&Math.abs(z)<H-30){const h=hAt(x,z);if(isFinite(h))dem=h}return{msl,dem}};
 const st=document.createElement('style');st.textContent=`#gpbar{position:fixed;left:50%;transform:translateX(-50%);width:min(calc(100vw - 24px),420px);bottom:calc(100px + env(safe-area-inset-bottom,0px));z-index:7;display:none;flex-wrap:wrap;align-items:center;gap:5px 8px;padding:6px 10px 7px;border-radius:12px;box-sizing:border-box;background:rgba(9,16,25,.8);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);border:1px solid rgba(70,180,255,.28);color:#e4edf3;font:11px ui-monospace,monospace}
 #gpd{width:9px;height:9px;border-radius:50%;background:#8a9bab;flex:none}
 #gpt{flex:1;min-width:92px;font-weight:600;letter-spacing:.3px;white-space:nowrap}
@@ -11872,8 +11874,8 @@ let sw=0,sx=0,sz=0,sa=0,na=0,mn=Infinity;
 for(const s of w){const q=1/Math.pow(Math.max(s.acc,3),2);sw+=q;sx+=q*s.x;sz+=q*s.z;if(s.alt!=null){sa+=s.alt;na++}if(s.acc<mn)mn=s.acc}
 const mx=sx/sw,mz=sz/sw;let v=0;for(const s of w){const q=1/Math.pow(Math.max(s.acc,3),2);v+=q*((s.x-mx)*(s.x-mx)+(s.z-mz)*(s.z-mz))}
 gp.mean={x:mx,z:mz,acc:mn};
-gp.fix={la:D.lat0-mz/KLAT,lo:D.lon0+mx/KLON,acc:mn,alt:na?sa/na:c.altitude,spd:c.speed,n:w.length,sc:Math.sqrt(v/sw),q:'ok'};
-}else if(!w.length){gp.mean=null;gp.fix={la:c.latitude,lo:c.longitude,acc:a0>0?a0:0,alt:c.altitude,spd:c.speed,n:1,sc:0,q:'weak'}}
+gp.fix={t:now,la:D.lat0-mz/KLAT,lo:D.lon0+mx/KLON,acc:mn,alt:na?sa/na:c.altitude,spd:c.speed,n:w.length,sc:Math.sqrt(v/sw),q:'ok'};
+}else if(!w.length){gp.mean=null;gp.fix={t:now,la:c.latitude,lo:c.longitude,acc:a0>0?a0:0,alt:c.altitude,spd:c.speed,n:1,sc:0,q:'weak'}}
 };
 let tm2=null;
 const stop=()=>{if(gp.w!=null)navigator.geolocation.clearWatch(gp.w);gp.w=null;gp.on=false;gp.fix=null;gp.win=[];gp.mean=null;gp.nout=0;gp.last=null;gp.lock=false;clearInterval(tm2);tm2=null;bar.style.display='none';GL.visible=false;mk.visible=false;const b=$('gp');if(b)b.classList.remove('on');if(window.__sunU)window.__sunU()};
@@ -12433,7 +12435,7 @@ const onPos=async p=>{if(!rec)return;const c=p.coords,t=p.timestamp||Date.now();
  const dt=last?t-last.t:Infinity,dd=last?hav(last.lat,last.lon,c.latitude,c.longitude):Infinity;
  if(last&&dt<MIN_DT&&dd<MIN_DIST)return;
  if(last&&dt>GAP_MS){await addEv('gap',{from:last.t,to:t});banner='Rekaman terhenti '+hm(last.t)+' sampai '+hm(t)+' ('+Math.round(dt/60000)+' menit). Titik pada jeda itu tidak ada.'}
- last={t,lat:c.latitude,lon:c.longitude};count++;
+ last={t,lat:c.latitude,lon:c.longitude,alt:c.altitude};count++;
  await put('points',{key:trip.id+'-'+t,trip:trip.id,t,lat:+c.latitude.toFixed(6),lon:+c.longitude.toFixed(6),acc:Math.round(c.accuracy),alt:c.altitude==null?null:Math.round(c.altitude),batt});
  await showTrip(trip.id)};
 const startWatch=()=>{if(wid!=null)return;if(!navigator.geolocation){gpsErr='GPS tidak tersedia di perangkat ini';return}
@@ -12470,7 +12472,7 @@ OV.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
  else if(a==='del'){if(confirm('Hapus rekaman ini dari HP?')){if(shown===b.dataset.id)hideTrip();delTrip(b.dataset.id).then(listTrips)}}});
 /* ---- lanjutkan rekaman yang belum di-check-out ---- */
 openDb().then(async d=>{db=d;const act=(await getAll('trips')).find(t=>t.status==='climbing');if(!act)return;
- trip=act;const pts=(await getAll('points',act.id)).sort((a,b)=>a.t-b.t);count=pts.length;last=pts.length?{t:pts[pts.length-1].t,lat:pts[pts.length-1].lat,lon:pts[pts.length-1].lon}:null;
+ trip=act;const pts=(await getAll('points',act.id)).sort((a,b)=>a.t-b.t);count=pts.length;last=pts.length?{t:pts[pts.length-1].t,lat:pts[pts.length-1].lat,lon:pts[pts.length-1].lon,alt:pts[pts.length-1].alt}:null;
  rec=true;btn.classList.add('rec-on');showTrip(act.id);msgTxt='Rekaman dilanjutkan setelah aplikasi dibuka kembali.';startWatch();openOv()}).catch(e=>console.warn('rekam db',e));
 window.__rk={st:()=>({trip,rec,last,count,batt,lastFix,lastAcc}),form:()=>form,pts:()=>trip?getAll('points',trip.id):Promise.resolve([]),dist,setB:async v=>{form.b=v;try{localStorage.setItem('pendakian_form',JSON.stringify(form))}catch(e){}if(trip){trip.basecamp=v;await put('trips',trip)}}};
 window.__rekam={sunset,buildGpx};
@@ -12800,10 +12802,13 @@ const durHM=ms=>{const m=Math.max(0,Math.floor(ms/6e4));return pad(Math.floor(m/
 const c5=v=>(+v).toFixed(5);
 const waNum=raw=>{let n=String(raw||'').replace(/[^\d+]/g,'');if(!n)return '';if(n[0]==='+')n=n.slice(1);else if(n.slice(0,2)==='00')n=n.slice(2);else if(n[0]==='0')n='62'+n.slice(1);else if(/^8\d{8,11}$/.test(n))n='62'+n;return n.replace(/\D/g,'')};
 const mapUrl=(la,lo)=>'https://maps.google.com/?q='+c5(la)+','+c5(lo);
+const DEFNAME='Peserta pendakian';
+const fmtAlt=a=>Math.round(a).toLocaleString('id-ID');
 const buildMsg=o=>{const c=o.cur,L=[];
- L.push('PATRA · '+(o.name||'Pendaki')+(o.group?' ('+o.group+' orang)':''));
- L.push('Posisi jam '+hm(c.fixT)+' ('+ago(o.now-c.fixT)+')'+(c.acc!=null?', ±'+Math.round(c.acc)+' m':''));
- L.push(c5(c.lat)+', '+c5(c.lon));
+ L.push('PATRA · '+(o.name||DEFNAME)+(o.team?' · '+o.team:'')+(o.group?' ('+o.group+' orang)':''));
+ L.push('Posisi jam '+hm(c.fixT)+' ('+ago(o.now-c.fixT)+')');
+ L.push(c5(c.lat)+', '+c5(c.lon)+(c.acc!=null?' (±'+Math.round(c.acc)+' m)':''));
+ if(c.alt!=null&&isFinite(c.alt))L.push('Ketinggian '+fmtAlt(c.alt)+' mdpl'+(c.altS==='DEM'?' (peta)':' (GPS)'));
  L.push(mapUrl(c.lat,c.lon));
  const x=[];if(o.batt!=null)x.push('Baterai '+o.batt+'%');if(o.recMs!=null)x.push('rekam '+durHM(o.recMs));if(o.distM!=null)x.push((o.distM/1000).toFixed(1).replace('.',',')+' km');
  if(x.length)L.push(x.join(' · '));
@@ -12818,7 +12823,9 @@ const smsHref=(num,text,ios)=>'sms:'+(num?'+'+num:'')+(ios?'&':'?')+'body='+enco
 const $=id=>document.getElementById(id);
 const RK=()=>window.__rk||null;
 const IOS=/iPad|iPhone|iPod/.test(navigator.userAgent);
-const SK='patra_kirim',HPK='patra_kirim_hp';
+const SK='patra_kirim',HPK='patra_kirim_hp',NMK='patra_kirim_nama';
+const lsNm=()=>{try{return localStorage.getItem(NMK)||''}catch(e){return ''}};
+const saveNm=v=>{try{localStorage.setItem(NMK,String(v||'').trim())}catch(e){}};
 const load=()=>{try{const o=JSON.parse(localStorage.getItem(SK));return{q:Array.isArray(o&&o.q)?o.q:[],h:Array.isArray(o&&o.h)?o.h:[]}}catch(e){return{q:[],h:[]}}};
 const save=o=>{try{o.q=o.q.slice(-20);o.h=o.h.slice(-8);localStorage.setItem(SK,JSON.stringify(o))}catch(e){}};
 const lsHp=()=>{try{return localStorage.getItem(HPK)||''}catch(e){return ''}};
@@ -12829,10 +12836,12 @@ const info=async()=>{const r=RK(),st=r?r.st():{},f=r?r.form():{},trip=st.trip||n
  let batt=st.batt!=null?st.batt:null;if(batt==null&&navigator.getBattery){try{const b=await navigator.getBattery();batt=Math.round(b.level*100)}catch(e){}}
  const last=st.last||null;
  return{name:(trip&&trip.name)||f.n||'',group:(trip&&trip.group)||f.g||null,recMs,distM,batt,last,lastAcc:(last&&st.lastFix===last.t&&st.lastAcc!=null)?st.lastAcc:null,hp:(trip&&trip.basecamp)||f.b||lsHp()}};
+/* ---- ketinggian (mdpl): GPS bila masuk akal, selain itu DEM peta ---- */
+const withAlt=(p,raw)=>{try{const g=window.__gpAlt&&window.__gpAlt(p.lat,p.lon,raw);if(g){if(g.msl!=null&&(g.dem==null||Math.abs(g.msl-g.dem)<=50)){p.alt=g.msl;p.altS='GPS'}else if(g.dem!=null){p.alt=g.dem;p.altS='DEM'}}else if(raw!=null&&isFinite(raw)){p.alt=raw;p.altS='GPS'}}catch(e){}return p};
 /* ---- posisi baru (maks 11 dtk) ---- */
 const fresh=()=>new Promise(res=>{let done=false;const fin=v=>{if(!done){done=true;res(v)}};if(!navigator.geolocation)return fin(null);
  const to=setTimeout(()=>fin(null),11000);
- navigator.geolocation.getCurrentPosition(p=>{clearTimeout(to);fin({fixT:p.timestamp||Date.now(),lat:p.coords.latitude,lon:p.coords.longitude,acc:p.coords.accuracy})},()=>{clearTimeout(to);fin(null)},{enableHighAccuracy:true,timeout:10000,maximumAge:15000})});
+ navigator.geolocation.getCurrentPosition(p=>{clearTimeout(to);fin(withAlt({fixT:p.timestamp||Date.now(),lat:p.coords.latitude,lon:p.coords.longitude,acc:p.coords.accuracy},p.coords.altitude))},()=>{clearTimeout(to);fin(null)},{enableHighAccuracy:true,timeout:10000,maximumAge:15000})});
 /* ---- cek sinyal data sungguhan (HEAD tidak dicegat service worker) ---- */
 const probe=async()=>{if(navigator.onLine===false)return false;const c=new AbortController(),to=setTimeout(()=>c.abort(),5000);
  try{const r=await fetch('manifest.webmanifest?ping='+Date.now(),{method:'HEAD',cache:'no-store',signal:c.signal});return r.status>0&&r.status<500}catch(e){return false}finally{clearTimeout(to)}};
@@ -12840,7 +12849,7 @@ const probe=async()=>{if(navigator.onLine===false)return false;const c=new Abort
 const css=document.createElement('style');css.id='klcss';css.textContent='#klx{position:fixed;inset:0;z-index:80;background:rgba(0,0,0,.62);display:none;align-items:flex-end;justify-content:center}#klx.on{display:flex}#klx .sh{width:100%;max-width:520px;max-height:92vh;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;background:#05090c;border:1px solid #1d2a31;border-radius:14px 14px 0 0;color:#9fb6c1;font:15px/1.5 var(--sans);padding:14px 16px calc(18px + env(safe-area-inset-bottom,0px))}#klx h2{margin:0 0 8px;font-size:15px;letter-spacing:.12em;color:#a9bec8;font-weight:600;display:flex;justify-content:space-between;align-items:center}#klx label{display:block;margin:10px 0 4px;font-size:13px;color:#7f949e}#klx input{display:block;width:100%;margin-top:4px;background:#05090c;color:#b8cad3;border:1px solid #1d2a31;border-radius:4px;padding:10px;font:16px var(--sans)}#klx pre{white-space:pre-wrap;word-break:break-word;margin:10px 0;padding:10px;background:#03060a;border:1px solid #10181d;border-radius:4px;font:13px/1.45 var(--mono);color:#a9bec8}#klx .st{font-size:13px;margin:6px 0;padding:8px 10px;border:1px solid #1d2a31;border-radius:4px}#klx .st.w{border-color:#6b5a1f;color:#e3cf8a}#klx .st.ok{border-color:#1f6b45;color:#9fe3bd}#klx .st.bad{border-color:#6b2a2a;color:#e39f9f}#klx .b{display:flex;align-items:center;justify-content:center;min-height:48px;padding:0 14px;border-radius:4px;background:#05090c;color:#9fb6c1;border:1px solid #2a3b44;font:inherit;text-decoration:none;margin:6px 0;width:100%;cursor:pointer}#klx .b.x{width:44px;min-height:40px;margin:0}#klx .main{background:#0b2a1a;border-color:#1f6b45;color:#9fe3bd;font-weight:600}#klx .dis{opacity:.4;pointer-events:none}#klx .r2{display:flex;gap:8px}#klx .r2>*{flex:1}#klx .sm{font-size:12px;color:#5f737d;margin-top:4px}#klx a.lk{color:#8ec3dc;display:block;margin-top:10px;font-size:13px}#klb{position:fixed;left:10px;right:10px;top:calc(10px + env(safe-area-inset-top,0px));z-index:75;display:none;align-items:center;gap:10px;padding:10px 12px;background:#0b2a1a;border:1px solid #1f6b45;border-radius:10px;color:#9fe3bd;font:13px/1.4 var(--sans)}#klb span{flex:1}#klb button{min-height:40px;padding:0 14px;border-radius:6px;background:#05090c;color:#9fe3bd;border:1px solid #1f6b45;font:inherit}#kls{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(90px + env(safe-area-inset-bottom,0px));z-index:85;max-width:calc(100vw - 30px);padding:9px 16px;border-radius:999px;background:var(--pn);border:1px solid var(--ln);color:var(--fg);font:12px/1.4 var(--sans);display:none;text-align:center}#kl{position:relative}#kl.q::after{content:"";position:absolute;top:6px;right:6px;width:9px;height:9px;border-radius:50%;background:#ffb04a}#rkx button.kl{width:100%;background:#071a26;border-color:#1f5f7f;color:#9fd8f2;margin:6px 0}';
 document.head.appendChild(css);
 const X=document.createElement('div');X.id='klx';
-X.innerHTML='<div class="sh" role="dialog" aria-label="Kirim lokasi"><h2><span>KIRIM LOKASI</span><button class="b x" data-k="x" aria-label="Tutup">\u00d7</button></h2><div id="kl-p" class="st w"></div><div id="kl-n" class="st" style="display:none"></div><label for="kl-hp">Nomor WhatsApp basecamp</label><input id="kl-hp" type="tel" inputmode="tel" autocomplete="off" placeholder="08xx atau +62xx"><div id="kl-hw" class="sm"></div><label for="kl-note">Catatan (opsional)</label><input id="kl-note" maxlength="120" autocomplete="off" placeholder="mis. istirahat di Pos 3"><pre id="kl-pv"></pre><a id="kl-wa" class="b main dis" data-ch="WhatsApp" href="#">Kirim lewat WhatsApp</a><div class="r2"><a id="kl-sms" class="b dis" data-ch="SMS" href="#">SMS (cadangan)</a><button class="b" data-k="later">Simpan, kirim nanti</button></div><div class="r2"><button class="b" data-k="copy">Salin pesan</button><button class="b" data-k="again">Posisi baru</button></div><a id="kl-web" class="lk dis" data-ch="WhatsApp (wa.me)" href="#">WhatsApp tidak terbuka? Coba lewat wa.me (perlu internet)</a><div id="kl-lg" class="sm"></div></div>';
+X.innerHTML='<div class="sh" role="dialog" aria-label="Kirim lokasi"><h2><span>KIRIM LOKASI</span><button class="b x" data-k="x" aria-label="Tutup">\u00d7</button></h2><div id="kl-p" class="st w"></div><div id="kl-n" class="st" style="display:none"></div><label for="kl-nm">Nama Anda</label><input id="kl-nm" maxlength="40" autocomplete="off" placeholder="Nama Anda"><label for="kl-hp">Nomor WhatsApp basecamp</label><input id="kl-hp" type="tel" inputmode="tel" autocomplete="off" placeholder="08xx atau +62xx"><div id="kl-hw" class="sm"></div><label for="kl-note">Catatan (opsional)</label><input id="kl-note" maxlength="120" autocomplete="off" placeholder="mis. istirahat di Pos 3"><pre id="kl-pv"></pre><a id="kl-wa" class="b main dis" data-ch="WhatsApp" href="#">Kirim lewat WhatsApp</a><div class="r2"><a id="kl-sms" class="b dis" data-ch="SMS" href="#">SMS (cadangan)</a><button class="b" data-k="later">Simpan, kirim nanti</button></div><div class="r2"><button class="b" data-k="copy">Salin pesan</button><button class="b" data-k="again">Posisi baru</button></div><a id="kl-web" class="lk dis" data-ch="WhatsApp (wa.me)" href="#">WhatsApp tidak terbuka? Coba lewat wa.me (perlu internet)</a><div id="kl-lg" class="sm"></div></div>';
 document.body.appendChild(X);
 const B=document.createElement('div');B.id='klb';B.innerHTML='<span></span><button data-k="bk">KIRIM</button><button data-k="bx" aria-label="Tutup">\u00d7</button>';document.body.appendChild(B);
 const F=document.createElement('div');F.id='kls';document.body.appendChild(F);
@@ -12848,7 +12857,7 @@ let ft=0;const flash=t=>{F.textContent=t;F.style.display='block';clearTimeout(ft
 /* ---- keadaan ---- */
 const S={cur:null,fromQ:false,info:{},searching:false,fail:false,net:null,sent:false,tok:0};
 const earlier=()=>load().q.filter(p=>!S.cur||p.id!==S.cur.id);
-const compose=()=>buildMsg({name:S.info.name,group:S.info.group,cur:S.cur,now:Date.now(),batt:S.info.batt,recMs:S.info.recMs,distM:S.info.distM,note:$('kl-note').value,earlier:earlier()});
+const compose=()=>buildMsg({name:$('kl-nm').value.trim()||S.info.name,team:$('kl-nm').value.trim()&&S.info.name&&S.info.name!==$('kl-nm').value.trim()?S.info.name:'',group:S.info.group,cur:S.cur,now:Date.now(),batt:S.info.batt,recMs:S.info.recMs,distM:S.info.distM,note:$('kl-note').value,earlier:earlier()});
 const upd=()=>{const ok=!!S.cur,txt=ok?compose():'',num=waNum($('kl-hp').value),p=$('kl-p');
  $('kl-pv').textContent=ok?txt:'(menunggu posisi GPS)';
  ['kl-wa','kl-sms','kl-web'].forEach(id=>$(id).classList.toggle('dis',!ok));
@@ -12871,10 +12880,12 @@ const probeNet=()=>{S.net=null;upd();probe().then(ok=>{S.net=ok;upd()})};
 const getFresh=async()=>{const t=++S.tok;S.searching=true;S.fail=false;upd();const p=await fresh();if(t!==S.tok)return;S.searching=false;if(p){S.cur=p;S.fromQ=false;S.fail=false}else S.fail=true;upd()};
 const openSheet=async mode=>{S.tok++;S.sent=false;S.cur=null;S.fromQ=false;S.fail=false;S.searching=false;S.net=null;
  X.classList.add('on');$('kl-note').value='';$('kl-pv').textContent='';
- S.info=await info();$('kl-hp').value=S.info.hp||'';
+ S.info=await info();$('kl-hp').value=S.info.hp||'';$('kl-nm').value=lsNm();$('kl-nm').placeholder=S.info.name||DEFNAME;
  const o=load();
  if(mode==='pending'&&o.q.length){S.cur=o.q[o.q.length-1];S.fromQ=true}
- else if(S.info.last)S.cur={fixT:S.info.last.t,lat:S.info.last.lat,lon:S.info.last.lon,acc:S.info.lastAcc};
+ else{const g=window.__gpFix&&window.__gpFix(),r=S.info.last;
+  if(g&&(!r||g.t>=r.t))S.cur=withAlt({fixT:g.t,lat:g.lat,lon:g.lon,acc:g.acc},g.alt);
+  else if(r)S.cur=withAlt({fixT:r.t,lat:r.lat,lon:r.lon,acc:S.info.lastAcc},r.alt)}
  upd();probeNet();if(!(mode==='pending'&&S.fromQ))getFresh()};
 const closeSheet=()=>{S.tok++;X.classList.remove('on')};
 /* ---- tombol ---- */
@@ -12888,9 +12899,9 @@ X.addEventListener('click',e=>{
  else if(k==='clrlog'){const o=load();o.h=[];save(o);upd();flash('Riwayat dihapus')}
  else if(k==='again'){S.fromQ=false;getFresh();probeNet()}
  else if(k==='copy'){if(!S.cur)return;const t=compose();const done=()=>flash('Pesan disalin');try{navigator.clipboard.writeText(t).then(done,()=>{})}catch(er){}}
- else if(k==='later'){if(!S.cur)return;saveHp($('kl-hp').value);if(!S.fromQ){const o=load();o.q.push({id:'q'+Date.now(),fixT:S.cur.fixT,lat:S.cur.lat,lon:S.cur.lon,acc:S.cur.acc==null?null:Math.round(S.cur.acc)});save(o)}closeSheet();badge();wake();flash('Lokasi disimpan. PATRA mengingatkan saat ada sinyal.')}});
+ else if(k==='later'){if(!S.cur)return;saveHp($('kl-hp').value);if(!S.fromQ){const o=load();o.q.push({id:'q'+Date.now(),fixT:S.cur.fixT,lat:S.cur.lat,lon:S.cur.lon,acc:S.cur.acc==null?null:Math.round(S.cur.acc),alt:S.cur.alt==null?null:Math.round(S.cur.alt),altS:S.cur.altS||null});save(o)}closeSheet();badge();wake();flash('Lokasi disimpan. PATRA mengingatkan saat ada sinyal.')}});
 $('kl-hp').addEventListener('change',()=>saveHp($('kl-hp').value));
-$('kl-hp').addEventListener('input',upd);$('kl-note').addEventListener('input',upd);
+$('kl-hp').addEventListener('input',upd);$('kl-note').addEventListener('input',upd);$('kl-nm').addEventListener('input',()=>{saveNm($('kl-nm').value);upd()});
 /* ---- pengingat saat sinyal kembali (hanya saat PATRA terbuka) ---- */
 let wt=null,snooze=0;
 const tickW=async()=>{const o=load();if(!o.q.length){clearInterval(wt);wt=null;B.style.display='none';return}
@@ -12907,7 +12918,7 @@ if(fab){const kb=document.createElement('button');kb.className='fb';kb.id='kl';k
  fab.insertBefore(kb,$('ab')||null);kb.addEventListener('click',()=>openSheet('new'))}
 const rkx=$('rkx');if(rkx)rkx.addEventListener('click',e=>{if(e.target.closest('[data-a="kirim"]'))openSheet('new')});
 badge();wake();
-window.__kl={open:openSheet,buildMsg,waNum};
+window.__kl={open:openSheet,buildMsg,waNum,DEFNAME};
 }catch(e){console.warn('kirim',e)}})();
 </script>
 <script id="boot-end">
