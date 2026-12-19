@@ -11834,37 +11834,59 @@ const st=document.createElement('style');st.textContent=`#gpbar{position:fixed;l
 #gpi b{font-weight:500;font-size:11px;white-space:nowrap}
 #gph{flex-basis:100%;font-size:10px;color:#ffb04a;display:none}
 #gp.on{background:rgba(70,180,255,.22)}`;document.head.appendChild(st);
-const bar=document.createElement('div');bar.id='gpbar';bar.innerHTML='<span id=gpd></span><span id=gpt>GPS</span><button id=gpc>CENTER</button><button id=gpo></button><button id=gpr></button><button id=gpx>\u00d7</button><div id=gpi></div><div id=gph></div>';
+const bar=document.createElement('div');bar.id='gpbar';bar.innerHTML='<span id=gpd></span><span id=gpt>GPS</span><button id=gpc>CENTER</button><button id=gpo></button><button id=gpr></button><button id=gpl></button><button id=gpx>\u00d7</button><div id=gpi></div><div id=gph></div>';
 document.body.appendChild(bar);
 const cell=(a,b)=>'<span><i>'+a+'</i><b>'+b+'</b></span>',shn=a=>wr(a-off()).toFixed(1)+'\u00b0'+GMAG.S.ref;
-const labs=()=>{$('gpo').textContent='OBS '+(gp.obs?'GPS':'PIN');$('gpr').textContent='ALT '+gp.ref};
+const labs=()=>{$('gpo').textContent='OBS '+(gp.obs?'GPS':'PIN');$('gpr').textContent='ALT '+gp.ref;$('gpl').textContent=gp.lock?'LOCKED':'LOCK'};
 const gpUI=()=>{if(!gp.on)return;const f=gp.fix,age=f?(Date.now()-gp.rt)/1000:0,el=(Date.now()-gp.t0)/1000;let s,col='#8a9bab',hint='';
 if(gp.err==='api'){s='no GPS API';col='#ff6b6b';hint='This browser has no Geolocation API.'}
 else if(gp.err==='https'){s='needs HTTPS';col='#ff6b6b';hint='GPS works only on HTTPS (GitHub Pages), not from a local file.'}
 else if(gp.err===1){s='denied';col='#ff6b6b';hint='Location denied. Allow it for this site in the browser settings.'}
 else if(!f){if(gp.err===2){s='unavailable';col='#ff6b6b';hint='No position source. Turn Location on (High accuracy) and go outdoors.'}else{s='searching '+Math.round(el)+' s';if(el>20)hint='Still searching. A cold start can take 1\u20133 min outdoors.'}}
+else if(gp.lock){s='locked \u00b1'+Math.round(f.acc)+' m';col='#7fb2ff';hint='Position is locked. Tap LOCKED to resume.'}
 else if(age>10){s='old '+Math.round(age)+' s';col='#ffb04a';hint='No update for '+Math.round(age)+' s.'}
 else if(f.acc>100){s='coarse \u00b1'+Math.round(f.acc)+' m';col='#ffb04a';hint='Network fix, not satellite. Set Location to High accuracy.'}
-else{s='fix \u00b1'+Math.round(f.acc)+' m';col=f.acc<=30?'#5dff9a':'#ffd36b'}
+else if(f.q==='weak'){s='weak \u00b1'+Math.round(f.acc)+' m';col='#ffb04a';hint='Accuracy worse than 30 m: position is not averaged (canopy, terrain mask or poor sky view).'}
+else{s='fix \u00b1'+Math.round(f.acc)+' m'+(f.n>1?' \u00b7 avg '+f.n:'');col=f.acc<=30?'#5dff9a':'#ffd36b'}
 if(f&&!gp.in)hint=(hint?hint+' ':'')+'Position is outside the DEM area.';
 $('gpd').style.background=col;$('gpt').textContent='GPS \u00b7 '+s;$('gph').textContent=hint;$('gph').style.display=hint?'block':'none';labs();
 let A='',B='';if(f){const N=undu(f.la,f.lo),ao=f.alt==null?null:f.alt-(gp.ref==='ELL'&&N!=null?N:0),dem=gp.in?gp.h:null;
 if(pT){const[tla,tlo]=ll(pT[0],pT[1]),v=vinc(f.la,f.lo,tla,tlo);if(v){const th=hAt(pT[0],pT[1]),dh=th-(ao!=null?ao:(dem!=null?dem:th)),un=v.d>f.acc?'\u00b1'+(Math.atan(f.acc/v.d)/R2).toFixed(1)+'\u00b0':'\u00b1any';A=cell('DIST',pDs(v.d))+cell('BRG',shn(v.az))+cell('UNC',un)+cell('\u0394H',pSg(dh,0)+' m')}}
-else A=cell('LAT',f.la.toFixed(5))+cell('LON',f.lo.toFixed(5))+cell('ACC','\u00b1'+f.acc.toFixed(0)+' m')+cell('TARGET','tap map');
+else A=cell('LAT',f.la.toFixed(5))+cell('LON',f.lo.toFixed(5))+cell('ACC','\u00b1'+f.acc.toFixed(0)+' m')+(f.n>1?cell('SCATTER','\u00b1'+f.sc.toFixed(1)+' m'):'')+cell('TARGET','tap map');
 B=cell('ALT',ao==null?'\u2014':ao.toFixed(0)+' m')+cell('DEM',dem==null?'\u2014':dem.toFixed(0)+' m')+cell('GPS\u2212DEM',ao==null||dem==null?'\u2014':pSg(ao-dem,0)+' m')+cell('GEOID N',N==null?'\u2014':N.toFixed(2)+' m')}
 $('gpi').innerHTML=A?'<div>'+A+'</div><div>'+B+'</div>':'';$('gpi').style.display=A?'block':'none'};
 const obsRef=()=>{if(!gp.obs)return;const n=Date.now();if(gp.lx!=null&&Math.hypot(gp.x-gp.lx,gp.z-gp.lz)<5&&n-gp.lr<5000)return;gp.lx=gp.x;gp.lz=gp.z;gp.lr=n;if(window.__sunU)window.__sunU()};
+/*gps-stab*/
+const GPF={GATE:30,WIN:30000,WINMV:5000,MVSPD:.6,K:3,NRST:3,NMAX:90,DUP:.5,DUPA:.5};/*gps-dedup*/
+gp.win=[];gp.mean=null;gp.nout=0;gp.lock=false;gp.last=null;
+const gpIn=c=>{
+const now=Date.now(),a0=c.accuracy,acc=a0>0?a0:Infinity,W=c.speed!=null&&c.speed>GPF.MVSPD?GPF.WINMV:GPF.WIN,w=gp.win;
+while(w.length&&now-w[0].t>W)w.shift();
+if(gp.lock)return;
+if(acc<=GPF.GATE){
+const x=(c.longitude-D.lon0)*KLON,z=(D.lat0-c.latitude)*KLAT;
+const L=gp.last;if(L&&Math.hypot(x-L.x,z-L.z)<GPF.DUP&&Math.abs(acc-L.acc)<GPF.DUPA)return;
+if(w.length>=1&&gp.mean)/*gps-gate1*/{const m=gp.mean;if(Math.hypot(x-m.x,z-m.z)>GPF.K*Math.hypot(acc,m.acc)){if(++gp.nout<GPF.NRST)return;w.length=0}}
+gp.nout=0;gp.last={x,z,acc};w.push({t:now,x,z,acc,alt:c.altitude});if(w.length>GPF.NMAX)w.shift();
+let sw=0,sx=0,sz=0,sa=0,na=0,mn=Infinity;
+for(const s of w){const q=1/Math.pow(Math.max(s.acc,3),2);sw+=q;sx+=q*s.x;sz+=q*s.z;if(s.alt!=null){sa+=s.alt;na++}if(s.acc<mn)mn=s.acc}
+const mx=sx/sw,mz=sz/sw;let v=0;for(const s of w){const q=1/Math.pow(Math.max(s.acc,3),2);v+=q*((s.x-mx)*(s.x-mx)+(s.z-mz)*(s.z-mz))}
+gp.mean={x:mx,z:mz,acc:mn};
+gp.fix={la:D.lat0-mz/KLAT,lo:D.lon0+mx/KLON,acc:mn,alt:na?sa/na:c.altitude,spd:c.speed,n:w.length,sc:Math.sqrt(v/sw),q:'ok'};
+}else if(!w.length){gp.mean=null;gp.fix={la:c.latitude,lo:c.longitude,acc:a0>0?a0:0,alt:c.altitude,spd:c.speed,n:1,sc:0,q:'weak'}}
+};
 let tm2=null;
-const stop=()=>{if(gp.w!=null)navigator.geolocation.clearWatch(gp.w);gp.w=null;gp.on=false;gp.fix=null;clearInterval(tm2);tm2=null;bar.style.display='none';GL.visible=false;mk.visible=false;const b=$('gp');if(b)b.classList.remove('on');if(window.__sunU)window.__sunU()};
-const start=()=>{gp.on=true;gp.fix=null;gp.err=null;gp.t0=Date.now();gp.lx=null;bar.style.display='flex';const b=$('gp');if(b)b.classList.add('on');
+const stop=()=>{if(gp.w!=null)navigator.geolocation.clearWatch(gp.w);gp.w=null;gp.on=false;gp.fix=null;gp.win=[];gp.mean=null;gp.nout=0;gp.last=null;gp.lock=false;clearInterval(tm2);tm2=null;bar.style.display='none';GL.visible=false;mk.visible=false;const b=$('gp');if(b)b.classList.remove('on');if(window.__sunU)window.__sunU()};
+const start=()=>{gp.on=true;gp.fix=null;gp.win=[];gp.mean=null;gp.nout=0;gp.last=null;gp.lock=false;gp.err=null;gp.t0=Date.now();gp.lx=null;bar.style.display='flex';const b=$('gp');if(b)b.classList.add('on');
 if(!('geolocation' in navigator))gp.err='api';else if(!window.isSecureContext)gp.err='https';
-else gp.w=navigator.geolocation.watchPosition(p=>{const c=p.coords;gp.err=null;gp.rt=Date.now();gp.fix={la:c.latitude,lo:c.longitude,acc:c.accuracy||0,alt:c.altitude,spd:c.speed};gpDraw();gpUI();obsRef()},e=>{if(e.code===1)gp.err=1;else if(e.code===2)gp.err=2;gpUI()},{enableHighAccuracy:true,maximumAge:0,timeout:30000});
+else gp.w=navigator.geolocation.watchPosition(p=>{const c=p.coords;gp.err=null;gp.rt=Date.now();gpIn(c);gpDraw();gpUI();obsRef()},e=>{if(e.code===1)gp.err=1;else if(e.code===2)gp.err=2;gpUI()},{enableHighAccuracy:true,maximumAge:0,timeout:30000});
 tm2=setInterval(()=>{const k=pT?pT[0].toFixed(0)+','+pT[1].toFixed(0):'';if(k!==gp.tk){gp.tk=k;gpDraw()}gpUI()},1000);gpUI()};
 window.__gpB=()=>{if(gp.on)stop();else start()};
 $('gpx').addEventListener('click',stop);
 $('gpc').addEventListener('click',()=>{if(gp.fix&&gp.in){const d=new THREE.Vector3(gp.x,gp.h*ex,gp.z).sub(ct.target);ct.target.add(d);cam.position.add(d);ct.update()}});
 $('gpo').addEventListener('click',()=>{gp.obs=!gp.obs;keep();labs();gp.lx=null;if(window.__sunU)window.__sunU()});
 $('gpr').addEventListener('click',()=>{gp.ref=gp.ref==='ELL'?'MSL':'ELL';keep();gpUI()});
+$('gpl').addEventListener('click',()=>{if(!gp.lock&&!gp.fix)return;gp.lock=!gp.lock;if(!gp.lock){gp.win=[];gp.mean=null;gp.nout=0;gp.last=null}labs();gpUI();gp.lx=null;if(window.__sunU)window.__sunU()});
 labs();
 }catch(e){console.warn('GPS module',e)}
 if(window.__sunM)window.__sunM();
